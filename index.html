@@ -90,7 +90,7 @@
     <p id="submitDetail" class="settings-copy"></p>
     <label>实际完成分钟 <input id="actualMinutes" type="number" min="1" inputmode="numeric" required /></label>
     <div id="readingFields" class="reading-fields" hidden><label>起始页码 <input id="pageStart" type="number" min="1" inputmode="numeric" /></label><label>结束页码 <input id="pageEnd" type="number" min="1" inputmode="numeric" /></label></div>
-    <label>拍照或上传相关凭证 <input id="proofPhoto" type="file" accept="image/*" capture="environment" /></label>
+    <div class="photo-source"><p>上传相关凭证</p><div class="photo-source-actions"><label class="photo-source-btn">📷 当场拍照<input id="cameraPhoto" type="file" accept="image/*" capture="environment" /></label><label class="photo-source-btn">🖼 从相册选择<input id="albumPhoto" type="file" accept="image/*" /></label></div><small id="photoChoiceHint">请选择一种方式上传真实照片。</small></div>
     <img id="photoPreview" class="photo-preview" alt="凭证预览" hidden />
     <p id="submitError" class="form-error" role="alert"></p>
     <div class="dialog-actions"><button type="button" class="secondary-btn" data-close>取消</button><button type="submit" class="primary-btn">提交并得分</button></div>
@@ -102,6 +102,7 @@
 
   <dialog id="rewardDialog"><form id="rewardForm" method="dialog"><div class="dialog-title"><div><p class="eyebrow">PARENT SETTINGS</p><h2>管理兑换奖励</h2></div><button type="button" class="close-dialog" data-close>×</button></div><div id="rewardEditor" class="reward-editor"></div><button id="addRewardRow" type="button" class="secondary-btn">＋ 新增奖励</button><div class="dialog-actions"><button type="button" class="secondary-btn" data-close>取消</button><button type="submit" class="primary-btn">保存奖励</button></div></form></dialog>
 
+  <dialog id="photoDialog" class="photo-dialog"><div class="photo-dialog-head"><strong id="fullPhotoTitle">凭证照片</strong><button type="button" class="close-dialog" data-close aria-label="关闭照片">×</button></div><img id="fullPhoto" alt="放大的凭证照片" /><p id="fullPhotoHint" class="settings-copy"></p></dialog>
   <dialog id="infoDialog"><form method="dialog"><div class="dialog-title"><h2>本机版说明</h2><button type="button" class="close-dialog" data-close>×</button></div><p class="settings-copy">这是纯静态网页：不联网上传，不会同步到其他手机。请不要清除浏览器数据；照片、积分和兑换记录都会保存在本机。</p></form></dialog>
   <script src="app.js"></script>
 </body>

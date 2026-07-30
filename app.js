@@ -7,7 +7,8 @@ const dateLabel = (date = new Date()) => date.toLocaleDateString('zh-CN', { year
 let todayKey = localDay();
 let parentActive = false;
 let activeTask = null;
-let previewUrl = '';
+let selectedPhoto = null;
+let previewUrl = ''; let fullPhotoUrl = '';
 let historyRange = 'today';
 
 const DEFAULT_REWARDS = [
@@ -1112,7 +1113,8 @@ function renderEvidenceCards(root, items, withAudit) {
   items.forEach(item => {
     const node = document.createElement('article'); node.className = 'evidence-item'; node.dataset.evidenceId = item.id;
     const pages = item.reading ? ` · 第 ${item.pageStart}–${item.pageEnd} 页` : '';
-    node.innerHTML = `<img alt="${item.title} 凭证"/><div class="evidence-copy"><span class="status ${item.status === 'violation' ? 'violation' : ''}">${statusText(item)}</span><h3>${item.title}</h3><p>${dateLabel(new Date(item.at))} · ${item.minutes} 分钟${pages}</p><p>${new Date(item.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</p></div>`;
+    node.innerHTML = `<button class="evidence-photo" type="button" aria-label="放大查看 ${item.title} 的凭证照片"><img alt="${item.title} 凭证"/></button><div class="evidence-copy"><span class="status ${item.status === 'violation' ? 'violation' : ''}">${statusText(item)}</span><h3>${item.title}</h3><p>${dateLabel(new Date(item.at))} · ${item.minutes} 分钟${pages}</p><p>${new Date(item.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</p></div>`;
+    node.querySelector('.evidence-photo').addEventListener('click', () => openPhoto(item));
     if (withAudit) {
       const actions = document.createElement('div'); actions.className = 'audit-actions';
       actions.innerHTML = item.status === 'violation' ? '<button data-audit="undo">撤销处罚 +30</button>' : '<button data-audit="check">标记已查看</button><button class="bad" data-audit="violation">虚假凭证 -30</button>';
@@ -1140,6 +1142,17 @@ function renderParentHistory() {
   const label = historyRange === 'all' ? '全部历史' : historyRange === 'week' ? '近 7 天' : historyRange === 'fortnight' ? '近 14 天' : historyRange === 'custom' ? $('#historyDate').value : '今天';
   $('#historySummary').textContent = `${label}：${items.length} 条提交，${valid} 条有效，可逐条查看照片并抽查。`;
   renderEvidenceCards($('#historyList'), items, true);
+}
+async function openPhoto(item) {
+  $('#fullPhotoTitle').textContent = `${item.title} · 凭证照片`;
+  $('#fullPhotoHint').textContent = '正在读取本机照片…'; $('#fullPhoto').removeAttribute('src'); $('#photoDialog').showModal();
+  try {
+    const record = await getEvidence(item.id);
+    if (!record?.blob) { $('#fullPhotoHint').textContent = '本机照片已丢失，无法放大查看。'; return; }
+    if (fullPhotoUrl) URL.revokeObjectURL(fullPhotoUrl);
+    fullPhotoUrl = URL.createObjectURL(record.blob); $('#fullPhoto').src = fullPhotoUrl;
+    $('#fullPhotoHint').textContent = `${dateLabel(new Date(item.at))} · ${item.minutes} 分钟${item.reading ? ` · 第 ${item.pageStart}–${item.pageEnd} 页` : ''}`;
+  } catch { $('#fullPhotoHint').textContent = '无法读取这张本机照片。'; }
 }
 function renderEvidence() {
   const items = [...state.evidenceLog].sort((a, b) => b.at - a.at);
@@ -1199,14 +1212,17 @@ function openSubmit(task) {
   $('#actualMinutes').value = task.min; $('#actualMinutes').min = task.min;
   $('#readingFields').hidden = !isReading;
   ['pageStart', 'pageEnd'].forEach(id => { $( `#${id}` ).required = isReading; $( `#${id}` ).disabled = !isReading; if (!isReading) $( `#${id}` ).value = ''; });
-  $('#proofPhoto').value = ''; $('#photoPreview').hidden = true; $('#submitError').textContent = ''; $('#submitDialog').showModal();
+  selectedPhoto = null; $('#cameraPhoto').value = ''; $('#albumPhoto').value = ''; $('#photoChoiceHint').textContent = '请选择一种方式上传真实照片。'; $('#photoPreview').hidden = true; $('#submitError').textContent = ''; $('#submitDialog').showModal();
 }
-$('#proofPhoto').addEventListener('change', () => {
-  const file = $('#proofPhoto').files[0]; if (!file) return;
-  if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = URL.createObjectURL(file); $('#photoPreview').src = previewUrl; $('#photoPreview').hidden = false;
-});
+function choosePhoto(file, sourceLabel) {
+  if (!file) return;
+  selectedPhoto = file; if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = URL.createObjectURL(file); $('#photoPreview').src = previewUrl; $('#photoPreview').hidden = false; $('#photoChoiceHint').textContent = `已选择${sourceLabel}：${file.name || '图片'}。`;
+}
+$('#cameraPhoto').addEventListener('change', () => choosePhoto($('#cameraPhoto').files[0], '当场拍摄的照片'));
+$('#albumPhoto').addEventListener('change', () => choosePhoto($('#albumPhoto').files[0], '相册照片'));
 $('#submitForm').addEventListener('submit', async event => {
-  event.preventDefault(); const error = $('#submitError'); const minutes = Number($('#actualMinutes').value); const file = $('#proofPhoto').files[0];
+  event.preventDefault(); const error = $('#submitError'); const minutes = Number($('#actualMinutes').value); const file = selectedPhoto;
   if (!activeTask || state.daily[activeTask.id]) { error.textContent = '这张成长卡已经提交过了。'; return; }
   if (!file) { error.textContent = '请先拍照或选择一张真实凭证。'; return; }
   if (!file.type.startsWith('image/')) { error.textContent = '只能上传图片格式的凭证。'; return; }
