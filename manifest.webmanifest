@@ -1,0 +1,10 @@
+{
+  "name": "暑假成长站",
+  "short_name": "成长站",
+  "description": "四升五暑假本机打卡工作台",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8faf6",
+  "theme_color": "#3f9b70",
+  "lang": "zh-CN"
+}

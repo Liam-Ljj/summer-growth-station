@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#3f9b70" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="四升五暑假学习打卡工作台" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>暑假成长站</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="主导航">
+      <div class="brand"><span class="brand-mark">芽</span><span>成长站</span></div>
+      <nav id="nav" class="nav-list">
+        <button class="nav-item active" data-section="today"><span>☀️</span><b>今日</b></button>
+        <button class="nav-item" data-section="study"><span>✓</span><b>打卡</b></button>
+        <button class="nav-item" data-section="evidence"><span>📷</span><b>凭证</b></button>
+        <button class="nav-item" data-section="games"><span>🎮</span><b>乐园</b></button>
+        <button class="nav-item" data-section="rewards"><span>🎁</span><b>兑换</b></button>
+      </nav>
+      <button id="parentBtn" class="parent-shortcut" aria-label="家长模式">🔐<span>家长</span></button>
+      <p class="sidebar-note">每一次认真<br>都值得被看见</p>
+    </aside>
+
+    <main class="main-content">
+      <section id="today" class="page-section hero-section">
+        <header class="topbar">
+          <div><p id="dateText" class="eyebrow"></p><h1>今天也要闪闪发光！</h1></div>
+          <button id="infoBtn" class="icon-btn" aria-label="本机说明">i</button>
+        </header>
+        <div class="hero-grid">
+          <article class="welcome-card">
+            <div><span class="pill">四升五 · 暑假成长计划</span><h2>先完成一小步<br>再收获一大步</h2><p id="progressText">今天有 10 张成长卡等你点亮。</p></div>
+            <div class="sun-illustration" aria-hidden="true"><span>☀️</span><i>🌱</i></div>
+          </article>
+          <article class="points-card">
+            <span class="card-label">我的成长积分</span><strong id="pointsValue">0</strong><em>积分</em>
+            <div class="mini-progress"><i id="pointsProgress"></i></div><p id="pointsHint">完成 6 项就达成今日基础目标</p>
+          </article>
+        </div>
+        <div class="quick-stats" aria-label="今日学习统计">
+          <div><span>✓</span><p><b id="doneCount">0/10</b><small>有效完成</small></p></div>
+          <div><span>◔</span><p><b id="minutesCount">0</b><small>今日分钟</small></p></div>
+          <div><span>★</span><p><b id="rateCount">0%</b><small>完成率</small></p></div>
+        </div>
+        <p class="local-tip">📱 静态本机版：照片只保存在这台手机。家长会不定期抽查，请上传真实凭证；虚假凭证将倒扣 3 倍积分。</p>
+      </section>
+
+      <section id="study" class="page-section">
+        <div class="section-heading"><div><p class="eyebrow">10 DAILY GROWTH CARDS</p><h2>今日成长打卡</h2></div><span class="legend"><i></i>照片 + 达标时长后自动 +10</span></div>
+        <div id="tierBanner" class="tier-banner"></div>
+        <div id="taskGrid" class="task-grid"></div>
+      </section>
+
+      <section id="evidence" class="page-section evidence-section">
+        <div class="section-heading"><div><p class="eyebrow">LOCAL EVIDENCE BOOK</p><h2>本机凭证簿</h2></div><button id="evidenceParentBtn" class="text-btn">家长抽查</button></div>
+        <div id="parentHint" class="parent-hint">提交后自动得分，照片会留在此处等待抽查。</div>
+        <div id="evidenceList" class="evidence-list"></div>
+      </section>
+
+      <section id="games" class="page-section games-section">
+        <div class="section-heading"><div><p class="eyebrow">LEARN BY PLAYING</p><h2>学习乐园</h2></div><span class="game-note">纯娱乐，不计积分</span></div>
+        <div class="games-grid">
+          <article class="game-card"><div class="game-top"><span class="game-icon">🚂</span><div><h3>组词小火车</h3><p>给“花”找一个好朋友</p></div></div><div id="wordTrainOptions" class="choice-row"></div><p id="wordTrainResult" class="game-result"></p></article>
+          <article class="game-card"><div class="game-top"><span class="game-icon">🔢</span><div><h3>口算闯关</h3><p>答对自动换一题</p></div></div><p id="mathQuestion" class="math-question"></p><div class="answer-row"><input id="mathAnswer" type="number" inputmode="numeric" aria-label="输入答案"><button id="checkMath">闯关</button></div><p id="mathResult" class="game-result"></p></article>
+          <article class="game-card goose-game"><div class="game-top"><span class="game-icon">🪿</span><div><h3>英语抓大鹅</h3><p>点击正确英文单词</p></div><b id="gooseScore">得分 0</b></div><div class="goose-board"><div class="goose-target">请抓住：<strong id="gooseTarget"></strong></div><div id="gooseOptions" class="goose-options"></div></div><p id="gooseResult" class="game-result"></p></article>
+          <article class="game-card mines-card"><div class="game-top"><span class="game-icon">💣</span><div><h3>迷你扫雷</h3><p>避开地雷，点亮方格</p></div><select id="mineLevel" aria-label="扫雷难度"><option value="easy">简单</option><option value="normal">普通</option></select></div><div id="mineBoard" class="mine-board" aria-label="扫雷棋盘"></div><div class="mine-footer"><span id="mineStatus">点一个格子开始</span><button id="restartMine">重新开始</button></div></article>
+        </div>
+      </section>
+
+      <section id="rewards" class="page-section rewards-section">
+        <div class="section-heading"><div><p class="eyebrow">GROWTH SHOP</p><h2>成长兑换铺</h2></div><div><span class="wallet">🪙 余额 <b id="walletValue">0</b></span><button id="rewardManageBtn" class="text-btn">管理奖励</button></div></div>
+        <div id="rewardList" class="reward-grid"></div>
+        <div class="history-wrap"><h3>兑换记录</h3><ul id="rewardHistory"></ul></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="submitDialog"><form id="submitForm" method="dialog">
+    <div class="dialog-title"><div><p class="eyebrow">PHOTO PROOF</p><h2 id="submitTitle">提交凭证</h2></div><button type="button" class="close-dialog" data-close>×</button></div>
+    <p id="submitDetail" class="settings-copy"></p>
+    <label>实际完成分钟 <input id="actualMinutes" type="number" min="1" inputmode="numeric" required /></label>
+    <div id="readingFields" class="reading-fields" hidden><label>起始页码 <input id="pageStart" type="number" min="1" inputmode="numeric" /></label><label>结束页码 <input id="pageEnd" type="number" min="1" inputmode="numeric" /></label></div>
+    <label>拍照或上传相关凭证 <input id="proofPhoto" type="file" accept="image/*" capture="environment" /></label>
+    <img id="photoPreview" class="photo-preview" alt="凭证预览" hidden />
+    <p id="submitError" class="form-error" role="alert"></p>
+    <div class="dialog-actions"><button type="button" class="secondary-btn" data-close>取消</button><button type="submit" class="primary-btn">提交并得分</button></div>
+  </form></dialog>
+
+  <dialog id="parentSetupDialog"><form id="parentSetupForm" method="dialog"><div class="dialog-title"><div><p class="eyebrow">FIRST SETUP</p><h2>家长先设置口令</h2></div></div><p class="settings-copy">口令仅防止孩子误操作，并不等于真正的安全保护。</p><label>设置 4 位数字口令 <input id="newParentCode" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required /></label><p id="setupError" class="form-error"></p><button type="submit" class="primary-btn full-btn">保存并开始使用</button></form></dialog>
+
+  <dialog id="parentDialog"><form id="parentForm" method="dialog"><div class="dialog-title"><div><p class="eyebrow">PARENT MODE</p><h2>进入家长模式</h2></div><button type="button" class="close-dialog" data-close>×</button></div><label>输入 4 位家长口令 <input id="parentCodeInput" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" required /></label><p id="parentError" class="form-error"></p><button type="submit" class="primary-btn full-btn">进入抽查与管理</button></form></dialog>
+
+  <dialog id="rewardDialog"><form id="rewardForm" method="dialog"><div class="dialog-title"><div><p class="eyebrow">PARENT SETTINGS</p><h2>管理兑换奖励</h2></div><button type="button" class="close-dialog" data-close>×</button></div><div id="rewardEditor" class="reward-editor"></div><button id="addRewardRow" type="button" class="secondary-btn">＋ 新增奖励</button><div class="dialog-actions"><button type="button" class="secondary-btn" data-close>取消</button><button type="submit" class="primary-btn">保存奖励</button></div></form></dialog>
+
+  <dialog id="infoDialog"><form method="dialog"><div class="dialog-title"><h2>本机版说明</h2><button type="button" class="close-dialog" data-close>×</button></div><p class="settings-copy">这是纯静态网页：不联网上传，不会同步到其他手机。请不要清除浏览器数据；照片、积分和兑换记录都会保存在本机。</p></form></dialog>
+  <script src="app.js"></script>
+</body>
+</html>
