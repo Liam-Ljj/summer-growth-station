@@ -59,16 +59,21 @@
       <section id="evidence" class="page-section evidence-section">
         <div class="section-heading"><div><p class="eyebrow">LOCAL EVIDENCE BOOK</p><h2>本机凭证簿</h2></div><button id="evidenceParentBtn" class="text-btn">家长抽查</button></div>
         <div id="parentHint" class="parent-hint">提交后自动得分，照片会留在此处等待抽查。</div>
+        <section id="historyPanel" class="history-panel" hidden aria-label="家长历史打卡记录">
+          <div class="history-heading"><div><p class="eyebrow">PARENT HISTORY</p><h3>历史打卡记录</h3></div><label>选日期 <input id="historyDate" type="date" /></label></div>
+          <div class="history-filters"><button data-history-range="today">今天</button><button data-history-range="week">近 7 天</button><button data-history-range="fortnight">近 14 天</button><button data-history-range="all">全部历史</button></div>
+          <p id="historySummary" class="history-summary"></p><div id="historyList" class="evidence-list"></div>
+        </section>
         <div id="evidenceList" class="evidence-list"></div>
       </section>
 
       <section id="games" class="page-section games-section">
         <div class="section-heading"><div><p class="eyebrow">LEARN BY PLAYING</p><h2>学习乐园</h2></div><span class="game-note">纯娱乐，不计积分</span></div>
         <div class="games-grid">
-          <article class="game-card"><div class="game-top"><span class="game-icon">🚂</span><div><h3>组词小火车</h3><p>给“花”找一个好朋友</p></div></div><div id="wordTrainOptions" class="choice-row"></div><p id="wordTrainResult" class="game-result"></p></article>
+          <article class="game-card"><div class="game-top"><span class="game-icon">🚂</span><div><h3>词语小火车</h3><p>100 题词语理解，答对自动下一题</p></div><b id="wordTrainScore">得分 0</b></div><p id="wordTrainPrompt" class="game-prompt"></p><div id="wordTrainOptions" class="choice-row"></div><p id="wordTrainResult" class="game-result"></p></article>
           <article class="game-card"><div class="game-top"><span class="game-icon">🔢</span><div><h3>口算闯关</h3><p>答对自动换一题</p></div></div><p id="mathQuestion" class="math-question"></p><div class="answer-row"><input id="mathAnswer" type="number" inputmode="numeric" aria-label="输入答案"><button id="checkMath">闯关</button></div><p id="mathResult" class="game-result"></p></article>
           <article class="game-card goose-game"><div class="game-top"><span class="game-icon">🪿</span><div><h3>英语抓大鹅</h3><p>点击正确英文单词</p></div><b id="gooseScore">得分 0</b></div><div class="goose-board"><div class="goose-target">请抓住：<strong id="gooseTarget"></strong></div><div id="gooseOptions" class="goose-options"></div></div><p id="gooseResult" class="game-result"></p></article>
-          <article class="game-card mines-card"><div class="game-top"><span class="game-icon">💣</span><div><h3>迷你扫雷</h3><p>避开地雷，点亮方格</p></div><select id="mineLevel" aria-label="扫雷难度"><option value="easy">简单</option><option value="normal">普通</option></select></div><div id="mineBoard" class="mine-board" aria-label="扫雷棋盘"></div><div class="mine-footer"><span id="mineStatus">点一个格子开始</span><button id="restartMine">重新开始</button></div></article>
+          <article class="game-card mines-card"><div class="game-top"><span class="game-icon">💣</span><div><h3>迷你扫雷</h3><p>避开地雷，点亮方格</p></div><select id="mineLevel" aria-label="扫雷难度"><option value="easy">简单</option><option value="normal">普通</option><option value="hard">困难</option></select></div><div id="mineBoard" class="mine-board" aria-label="扫雷棋盘"></div><div class="mine-footer"><span id="mineStatus">点一个格子开始</span><button id="restartMine">重新开始</button></div></article>
         </div>
       </section>
 
