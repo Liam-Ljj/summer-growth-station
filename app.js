@@ -1020,8 +1020,9 @@ your|你的
 zoo|动物园
 `.trim().split('\n').map(line => { const [en, zh] = line.trim().split('|'); return { en, zh }; }).filter(item => item.en && item.zh).slice(0, 500);
 
+function blankGameDaily(day = todayKey) { return { day, word: 0, math: 0, goose: 0, mines: 0, wheelSpins: 0 }; }
 function blankState() {
-  return { version: 2, points: 0, activeDay: todayKey, streak: 1, daily: {}, dailyBonus: 0, evidenceLog: [], activity: [], claims: [], rewards: DEFAULT_REWARDS, rewardDefaultsVersion: REWARD_DEFAULTS_VERSION, parentCode: '', legacyTasks: [] };
+  return { version: 2, points: 0, activeDay: todayKey, streak: 1, daily: {}, dailyBonus: 0, gameDaily: blankGameDaily(), evidenceLog: [], activity: [], claims: [], rewards: DEFAULT_REWARDS, rewardDefaultsVersion: REWARD_DEFAULTS_VERSION, parentCode: '', legacyTasks: [] };
 }
 function loadState() {
   try {
@@ -1047,11 +1048,14 @@ function loadState() {
 let state = loadState();
 function save() { localStorage.setItem(V2_KEY, JSON.stringify(state)); }
 function refreshDay() {
-  todayKey = localDay();
-  if (state.activeDay === todayKey) return;
-  const yesterday = localDay(new Date(Date.now() - 86400000));
-  state.streak = state.activeDay === yesterday ? state.streak + 1 : 1;
-  state.activeDay = todayKey; state.daily = {}; state.dailyBonus = 0; save();
+  todayKey = localDay(); let changed = false;
+  if (state.activeDay !== todayKey) {
+    const yesterday = localDay(new Date(Date.now() - 86400000));
+    state.streak = state.activeDay === yesterday ? state.streak + 1 : 1;
+    state.activeDay = todayKey; state.daily = {}; state.dailyBonus = 0; changed = true;
+  }
+  if (!state.gameDaily || state.gameDaily.day !== todayKey) { state.gameDaily = blankGameDaily(); changed = true; }
+  if (changed) save();
 }
 
 let dbPromise;
@@ -1073,6 +1077,10 @@ async function getEvidence(id) {
   const db = await evidenceDB();
   return new Promise((resolve, reject) => { const request = db.transaction('evidence').objectStore('evidence').get(id); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
 }
+async function deleteEvidence(id) {
+  const db = await evidenceDB();
+  await new Promise((resolve, reject) => { const tx = db.transaction('evidence', 'readwrite'); tx.objectStore('evidence').delete(id); tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); });
+}
 
 function validToday() { return Object.values(state.daily).filter(item => item.status !== 'violation'); }
 function bonusFor(count) { if (count === 10) return 30; if (count === 9) return 20; if (count === 8) return 10; if (count === 7) return 5; return 0; }
@@ -1091,7 +1099,7 @@ function renderTasks() {
   taskList().forEach(task => {
     const submission = state.daily[task.id];
     const card = document.createElement('article'); card.className = `task-card${submission ? ' done' : ''}${submission?.status === 'violation' ? ' violation' : ''}`;
-    const label = submission ? (submission.status === 'violation' ? '查看凭证' : '已提交') : '拍照打卡';
+    const label = submission ? (parentActive && submission.status === 'violation' ? '查看凭证' : '已提交') : '拍照打卡';
     card.innerHTML = `<span class="task-icon">${task.icon}</span><div class="task-copy"><div class="task-meta"><span>${task.category}</span><span>至少 ${task.min} 分钟</span></div><h3>${task.title}</h3><p>${task.detail}</p></div><button class="task-action">${label}</button>`;
     card.querySelector('.task-action').addEventListener('click', () => submission ? document.getElementById('evidence').scrollIntoView({ behavior: 'smooth' }) : openSubmit(task));
     root.append(card);
@@ -1117,7 +1125,8 @@ function renderEvidenceCards(root, items, withAudit) {
     node.querySelector('.evidence-photo').addEventListener('click', () => openPhoto(item));
     if (withAudit) {
       const actions = document.createElement('div'); actions.className = 'audit-actions';
-      actions.innerHTML = item.status === 'violation' ? '<button data-audit="undo">撤销处罚 +30</button>' : '<button data-audit="check">标记已查看</button><button class="bad" data-audit="violation">虚假凭证 -30</button>';
+      const reset = recordDay(item) === todayKey ? '<button class="bad" data-audit="reset">重置本次打卡</button>' : '';
+      actions.innerHTML = (item.status === 'violation' ? '<button data-audit="undo">撤销处罚 +30</button>' : '<button data-audit="check">标记已查看</button><button class="bad" data-audit="violation">虚假凭证 -30</button>') + reset;
       actions.addEventListener('click', event => { const action = event.target.dataset.audit; if (action) audit(item.id, action); });
       node.querySelector('.evidence-copy').append(actions);
     }
@@ -1136,7 +1145,7 @@ function filteredHistory() {
 }
 function renderParentHistory() {
   const panel = $('#historyPanel'); panel.hidden = !parentActive;
-  if (!parentActive) return;
+  if (!parentActive) { $('#historyList').textContent = ''; return; }
   document.querySelectorAll('[data-history-range]').forEach(button => button.classList.toggle('active', button.dataset.historyRange === historyRange));
   const items = filteredHistory(); const valid = items.filter(item => item.status !== 'violation').length;
   const label = historyRange === 'all' ? '全部历史' : historyRange === 'week' ? '近 7 天' : historyRange === 'fortnight' ? '近 14 天' : historyRange === 'custom' ? $('#historyDate').value : '今天';
@@ -1155,10 +1164,10 @@ async function openPhoto(item) {
   } catch { $('#fullPhotoHint').textContent = '无法读取这张本机照片。'; }
 }
 function renderEvidence() {
-  const items = [...state.evidenceLog].sort((a, b) => b.at - a.at);
-  renderEvidenceCards($('#evidenceList'), items, parentActive);
+  const todayCount = validToday().length;
   $('#parentHint').classList.toggle('parent-active', parentActive);
-  $('#parentHint').textContent = parentActive ? '家长模式已开启：可查看全部历史，标记真实凭证或处罚虚假凭证。' : '提交后自动得分，照片会留在此处等待抽查。';
+  $('#parentHint').textContent = parentActive ? '家长模式已开启：可按时间查询、查看照片、抽查或重置今天的打卡。' : `今天已提交 ${todayCount}/10 项。照片和历史记录仅在家长抽查后显示。`;
+  $('#evidenceParentBtn').textContent = parentActive ? '退出家长模式' : '家长抽查';
   renderParentHistory();
 }
 function audit(id, action) {
@@ -1172,6 +1181,18 @@ function audit(id, action) {
     state.activity.unshift({ type: 'undo', text: `${item.title} 撤销处罚 +30`, at: Date.now() }); syncBonus(); save(); render();
   }
   if (action === 'check') { item.status = 'checked'; if (recordDay(item) === todayKey && state.daily[item.taskId]) state.daily[item.taskId].status = 'checked'; save(); render(); }
+  if (action === 'reset') resetTodayEvidence(item);
+}
+async function resetTodayEvidence(item) {
+  if (!parentActive || recordDay(item) !== todayKey || !state.daily[item.taskId]) return;
+  if (!confirm(`重置“${item.title}”吗？这会删除本机照片，撤销本次 +10 分，并重新计算今天的完成率奖励。`)) return;
+  try {
+    await deleteEvidence(item.id);
+    if (item.status === 'violation') state.points += 30;
+    state.points -= 10; delete state.daily[item.taskId]; state.evidenceLog = state.evidenceLog.filter(record => record.id !== item.id);
+    syncBonus(); state.activity.unshift({ type: 'reset', text: `家长重置当天打卡：${item.title}${item.status === 'violation' ? '（已撤销处罚 +30）' : ''}`, at: Date.now() });
+    save(); render();
+  } catch { alert('本机照片没有删除成功，打卡没有重置。请检查手机存储空间后重试。'); }
 }
 
 function renderRewards() {
@@ -1239,16 +1260,18 @@ $('#submitForm').addEventListener('submit', async event => {
   submit.disabled = false; submit.textContent = '提交并得分';
 });
 
-function openParent() { if (parentActive) { parentActive = false; render(); return; } $('#parentCodeInput').value = ''; $('#parentError').textContent = ''; $('#parentDialog').showModal(); }
-$('#parentBtn').addEventListener('click', openParent); $('#evidenceParentBtn').addEventListener('click', openParent);
+function exitParentMode() { parentActive = false; render(); }
+function openParent() { if (parentActive) { exitParentMode(); return; } $('#parentCodeInput').value = ''; $('#parentError').textContent = ''; $('#parentDialog').showModal(); }
+function enterParentMode() { parentActive = true; historyRange = 'today'; render(); requestAnimationFrame(() => $('#evidence').scrollIntoView({ behavior: 'smooth', block: 'start' })); }
+$('#parentBtn').addEventListener('click', openParent); $('#evidenceParentBtn').addEventListener('click', openParent); $('#exitParentBtn').addEventListener('click', exitParentMode);
 $('#parentSetupForm').addEventListener('submit', event => {
   event.preventDefault(); const code = $('#newParentCode').value;
   if (!/^\d{4}$/.test(code)) { $('#setupError').textContent = '请输入 4 位数字口令。'; return; }
-  state.parentCode = code; parentActive = true; save(); $('#parentSetupDialog').close(); render();
+  state.parentCode = code; save(); $('#parentSetupDialog').close(); enterParentMode();
 });
 $('#parentForm').addEventListener('submit', event => {
   event.preventDefault(); if ($('#parentCodeInput').value !== state.parentCode) { $('#parentError').textContent = '口令不正确，请重试。'; return; }
-  parentActive = true; $('#parentDialog').close(); render();
+  $('#parentDialog').close(); enterParentMode();
 });
 $('#rewardManageBtn').addEventListener('click', () => { if (!parentActive) { $('#parentDialog').showModal(); return; } renderRewardEditor(); $('#rewardDialog').showModal(); });
 function renderRewardEditor() { const root = $('#rewardEditor'); root.textContent = ''; state.rewards.forEach(reward => addRewardRow(reward)); }
@@ -1274,14 +1297,32 @@ const navButtons = [...document.querySelectorAll('.nav-item')];
 navButtons.forEach(button => button.addEventListener('click', () => { document.getElementById(button.dataset.section).scrollIntoView({ behavior: 'smooth', block: 'start' }); navButtons.forEach(item => item.classList.toggle('active', item === button)); }));
 
 function shuffle(list) { return [...list].sort(() => Math.random() - 0.5); }
-let wordOrder = shuffle(WORD_TRAIN_BANK); let wordIndex = 0; let wordScore = 0;
+function gameDaily() { if (!state.gameDaily || state.gameDaily.day !== todayKey) state.gameDaily = blankGameDaily(); return state.gameDaily; }
+function scoreText(score) { return `${score >= 0 ? '+' : ''}${Number(score.toFixed(1))}`; }
+function renderGameLedger() {
+  const ledger = gameDaily();
+  $('#wordTrainScore').textContent = `今日 ${scoreText(ledger.word)} / ±10`; $('#mathGameScore').textContent = `今日 ${scoreText(ledger.math)} / ±10`;
+  $('#gooseScore').textContent = `今日 ${scoreText(ledger.goose)} / ±10`; $('#mineGameScore').textContent = `今日 +${Number(ledger.mines.toFixed(1))} / +20`;
+  const paid = Math.max(0, ledger.wheelSpins - 5); $('#wheelCount').textContent = `今天 ${ledger.wheelSpins}/10 次`;
+  $('#wheelHint').textContent = ledger.wheelSpins >= 10 ? '今天已经抽满 10 次，明天再来吧。' : ledger.wheelSpins < 5 ? `今天还剩 ${5 - ledger.wheelSpins} 次免费机会，最多 10 次。` : `免费机会已用完，剩余 ${10 - ledger.wheelSpins} 次每次 10 积分（已付费 ${paid} 次）。`;
+  $('#spinWheel').disabled = ledger.wheelSpins >= 10 || (ledger.wheelSpins >= 5 && state.points < 10);
+  $('#spinWheel').textContent = ledger.wheelSpins >= 10 ? '今天已抽满' : ledger.wheelSpins < 5 ? '免费转一次' : '10 积分转一次';
+}
+function settleGame(key, delta, cap, floor = -cap) {
+  const ledger = gameDaily(); const current = Number(ledger[key] || 0); const next = Math.max(floor, Math.min(cap, Number((current + delta).toFixed(1)))); const applied = Number((next - current).toFixed(1));
+  if (!applied) return { applied, limited: true };
+  ledger[key] = next; state.points = Number((state.points + applied).toFixed(1));
+  state.activity.unshift({ type: 'game', text: `${key === 'word' ? '词语小火车' : key === 'math' ? '口算闯关' : key === 'goose' ? '英语抓大鹅' : '迷你扫雷'} ${scoreText(applied)} 积分`, at: Date.now() });
+  save(); renderStats(); renderRewards(); renderGameLedger(); return { applied, limited: false };
+}
+let wordOrder = shuffle(WORD_TRAIN_BANK); let wordIndex = 0;
+function nextWordQuestion() { wordIndex = (wordIndex + 1) % wordOrder.length; if (!wordIndex) wordOrder = shuffle(WORD_TRAIN_BANK); setTimeout(renderWordTrain, 350); }
 function renderWordTrain() {
   const question = wordOrder[wordIndex]; $('#wordTrainPrompt').textContent = `哪一个词语表示：“${question.hint}”？`;
-  const options = shuffle([question.word, ...shuffle(WORD_TRAIN_BANK.filter(item => item.word !== question.word)).slice(0, 3).map(item => item.word)]);
-  const root = $('#wordTrainOptions'); root.textContent = '';
+  const options = shuffle([question.word, ...shuffle(WORD_TRAIN_BANK.filter(item => item.word !== question.word)).slice(0, 3).map(item => item.word)]); const root = $('#wordTrainOptions'); root.textContent = ''; let answered = false;
   options.forEach(word => { const button = document.createElement('button'); button.textContent = word; button.onclick = () => {
-    if (word === question.word) { wordScore++; $('#wordTrainScore').textContent = `得分 ${wordScore}`; $('#wordTrainResult').textContent = '答对啦！下一题来了 ✨'; wordIndex = (wordIndex + 1) % wordOrder.length; if (!wordIndex) wordOrder = shuffle(WORD_TRAIN_BANK); setTimeout(renderWordTrain, 350); }
-    else $('#wordTrainResult').textContent = '再看看题目提示，试一次！';
+    if (answered) return; answered = true; root.querySelectorAll('button').forEach(item => item.disabled = true); const correct = word === question.word; const result = settleGame('word', correct ? .5 : -.5, 10);
+    $('#wordTrainResult').textContent = result.limited ? '今天词语积分已到上限，下题继续练习吧！' : correct ? '答对啦，+0.5 分！下一题来了 ✨' : '这题 -0.5 分，下一题继续加油！'; nextWordQuestion();
   }; root.append(button); });
 }
 function buildMathQuestions() {
@@ -1294,24 +1335,36 @@ function buildMathQuestions() {
   for (let i = 0; i < 20; i++) { const denominator = 5 + (i % 5), a = 1 + (i % 3), b = 1 + ((i + 1) % 3); list.push({ q: `${a}/${denominator} + ${b}/${denominator} = ?/${denominator}`, answer: a + b }); }
   return list;
 }
-const MATH_QUESTIONS = buildMathQuestions(); let mathOrder = shuffle(MATH_QUESTIONS); let mathIndex = 0;
-function newMath() { $('#mathQuestion').textContent = mathOrder[mathIndex].q; $('#mathAnswer').value = ''; }
+const MATH_QUESTIONS = buildMathQuestions(); let mathOrder = shuffle(MATH_QUESTIONS); let mathIndex = 0; let mathAnswered = false;
+function newMath() { mathAnswered = false; $('#mathQuestion').textContent = mathOrder[mathIndex].q; $('#mathAnswer').value = ''; $('#checkMath').disabled = false; }
+function nextMathQuestion() { mathIndex = (mathIndex + 1) % mathOrder.length; if (!mathIndex) mathOrder = shuffle(MATH_QUESTIONS); setTimeout(newMath, 350); }
 function checkMath() {
-  const answer = Number($('#mathAnswer').value), expected = mathOrder[mathIndex].answer;
-  if (Math.abs(answer - expected) < 0.0001) { $('#mathResult').textContent = '答对啦！下一关来啦 ✨'; mathIndex = (mathIndex + 1) % mathOrder.length; if (!mathIndex) mathOrder = shuffle(MATH_QUESTIONS); setTimeout(newMath, 350); }
-  else $('#mathResult').textContent = '再算一算，注意运算和单位哦。';
+  if (mathAnswered || !$('#mathAnswer').value.trim()) { if (!$('#mathAnswer').value.trim()) $('#mathResult').textContent = '先输入答案再闯关哦。'; return; }
+  mathAnswered = true; $('#checkMath').disabled = true; const answer = Number($('#mathAnswer').value), correct = Math.abs(answer - mathOrder[mathIndex].answer) < .0001; const result = settleGame('math', correct ? .5 : -.5, 10);
+  $('#mathResult').textContent = result.limited ? '今天口算积分已到上限，下题继续练习吧！' : correct ? '答对啦，+0.5 分！下一关来啦 ✨' : '这题 -0.5 分，下一题继续加油！'; nextMathQuestion();
 }
 $('#checkMath').addEventListener('click', checkMath);
 $('#mathAnswer').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); checkMath(); } });
-let gooseOrder = shuffle(KET_WORDS); let gooseIndex = 0; let gooseScore = 0;
+let gooseOrder = shuffle(KET_WORDS); let gooseIndex = 0;
+function nextGooseQuestion() { gooseIndex = (gooseIndex + 1) % gooseOrder.length; if (!gooseIndex) gooseOrder = shuffle(KET_WORDS); setTimeout(renderGoose, 350); }
 function renderGoose() {
   const target = gooseOrder[gooseIndex]; $('#gooseTarget').textContent = target.zh;
-  const options = shuffle([target, ...shuffle(KET_WORDS.filter(word => word.en !== target.en)).slice(0, 3)]); const root = $('#gooseOptions'); root.textContent = '';
+  const options = shuffle([target, ...shuffle(KET_WORDS.filter(word => word.en !== target.en)).slice(0, 3)]); const root = $('#gooseOptions'); root.textContent = ''; let answered = false;
   options.forEach(word => { const button = document.createElement('button'); button.textContent = word.en; button.onclick = () => {
-    if (word.en === target.en) { gooseScore++; $('#gooseScore').textContent = `得分 ${gooseScore}`; $('#gooseResult').textContent = '抓到大鹅啦！Great! 🪿'; gooseIndex = (gooseIndex + 1) % gooseOrder.length; if (!gooseIndex) gooseOrder = shuffle(KET_WORDS); setTimeout(renderGoose, 350); }
-    else $('#gooseResult').textContent = '大鹅跑开啦，再看看中文提示！';
+    if (answered) return; answered = true; root.querySelectorAll('button').forEach(item => item.disabled = true); const correct = word.en === target.en; const result = settleGame('goose', correct ? .5 : -.5, 10);
+    $('#gooseResult').textContent = result.limited ? '今天英语积分已到上限，下题继续练习吧！' : correct ? '抓到大鹅啦，+0.5 分！' : '大鹅跑开啦，-0.5 分，下一题继续！'; nextGooseQuestion();
   }; root.append(button); });
 }
+const WHEEL_PRIZES = [[1, 400], [3, 250], [5, 180], [8, 100], [10, 50], [15, 15], [20, 4], [30, 1]]; let wheelRotation = 0;
+function pickWheelPrize(random = Math.random()) { let cursor = Math.floor(random * 1000); for (let index = 0; index < WHEEL_PRIZES.length; index++) { const [points, weight] = WHEEL_PRIZES[index]; if (cursor < weight) return { points, index }; cursor -= weight; } return { points: 1, index: 0 }; }
+function spinWheel() {
+  const ledger = gameDaily(); if (ledger.wheelSpins >= 10) { $('#wheelResult').textContent = '今天已经抽满 10 次啦。'; return; }
+  const paid = ledger.wheelSpins >= 5; if (paid && state.points < 10) { $('#wheelResult').textContent = '余额不足 10 积分，不能继续抽。'; renderGameLedger(); return; }
+  if (paid) state.points -= 10; const prize = pickWheelPrize(); ledger.wheelSpins++; state.points += prize.points;
+  state.activity.unshift({ type: 'wheel', text: `幸运转盘${paid ? ' -10 后' : '（免费）'}抽中 +${prize.points}`, at: Date.now() }); save(); const target = (360 - prize.index * 45) % 360; const current = ((wheelRotation % 360) + 360) % 360; wheelRotation += 720 + ((target - current + 360) % 360); $('#wheelDisk').style.transform = `rotate(${wheelRotation}deg)`;
+  $('#wheelResult').textContent = `指针停在 ${prize.points} 分，抽中 ${prize.points} 积分！${paid ? '已扣 10 积分。' : '本次免费。'}`; renderStats(); renderRewards(); renderGameLedger();
+}
+$('#spinWheel').addEventListener('click', spinWheel);
 let mineCells = []; let mineOver = false;
 function startMine() {
   const mineCount = { easy: 5, normal: 8, hard: 12 }[$('#mineLevel').value]; const mines = new Set();
@@ -1326,11 +1379,11 @@ function nearbyMines(index) { const row = Math.floor(index / 6), col = index % 6
 function openMine(index) {
   const cell = mineCells[index]; cell.open = true;
   if (cell.mine) { mineOver = true; mineCells.forEach(item => { if (item.mine) item.open = true; }); $('#mineStatus').textContent = '踩到地雷啦，重来一次！'; }
-  else { const openCount = mineCells.filter(item => item.open && !item.mine).length; if (openCount === 36 - mineCells.filter(item => item.mine).length) { mineOver = true; $('#mineStatus').textContent = '全部安全，太厉害了！'; } else $('#mineStatus').textContent = '继续找安全格子'; }
+  else { const openCount = mineCells.filter(item => item.open && !item.mine).length; if (openCount === 36 - mineCells.filter(item => item.mine).length) { mineOver = true; const reward = { easy: 1, normal: 3, hard: 5 }[$('#mineLevel').value]; const result = settleGame('mines', reward, 20, 0); $('#mineStatus').textContent = result.limited ? '今天扫雷奖励已到 +20，上限内继续玩吧！' : `全部安全，太厉害了！+${result.applied} 积分`; } else $('#mineStatus').textContent = '继续找安全格子'; }
   renderMine();
 }
 $('#mineLevel').addEventListener('change', startMine); $('#restartMine').addEventListener('click', startMine);
 
-formatDate(); render(); renderWordTrain(); newMath(); renderGoose(); startMine();
+formatDate(); render(); renderGameLedger(); renderWordTrain(); newMath(); renderGoose(); startMine();
 if (!state.parentCode) requestAnimationFrame(() => $('#parentSetupDialog').showModal());
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

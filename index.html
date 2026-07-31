@@ -58,22 +58,22 @@
 
       <section id="evidence" class="page-section evidence-section">
         <div class="section-heading"><div><p class="eyebrow">LOCAL EVIDENCE BOOK</p><h2>本机凭证簿</h2></div><button id="evidenceParentBtn" class="text-btn">家长抽查</button></div>
-        <div id="parentHint" class="parent-hint">提交后自动得分，照片会留在此处等待抽查。</div>
+        <div id="parentHint" class="parent-hint">今日打卡记录会由家长抽查；照片不会在这里直接显示。</div>
         <section id="historyPanel" class="history-panel" hidden aria-label="家长历史打卡记录">
-          <div class="history-heading"><div><p class="eyebrow">PARENT HISTORY</p><h3>历史打卡记录</h3></div><label>选日期 <input id="historyDate" type="date" /></label></div>
+          <div class="history-heading"><div><p class="eyebrow">PARENT HISTORY</p><h3>历史打卡记录</h3></div><div class="history-tools"><label>选日期 <input id="historyDate" type="date" /></label><button id="exitParentBtn" class="text-btn">退出家长模式</button></div></div>
           <div class="history-filters"><button data-history-range="today">今天</button><button data-history-range="week">近 7 天</button><button data-history-range="fortnight">近 14 天</button><button data-history-range="all">全部历史</button></div>
           <p id="historySummary" class="history-summary"></p><div id="historyList" class="evidence-list"></div>
         </section>
-        <div id="evidenceList" class="evidence-list"></div>
       </section>
 
       <section id="games" class="page-section games-section">
-        <div class="section-heading"><div><p class="eyebrow">LEARN BY PLAYING</p><h2>学习乐园</h2></div><span class="game-note">纯娱乐，不计积分</span></div>
+        <div class="section-heading"><div><p class="eyebrow">LEARN BY PLAYING</p><h2>学习乐园</h2></div><span class="game-note">每日积分有上限，认真玩刚刚好</span></div>
+        <article class="wheel-card"><div><p class="eyebrow">DAILY LUCKY WHEEL</p><h3>每日幸运转盘</h3><p id="wheelHint">每天前 5 次免费，之后每次 10 积分；最多 10 次。</p><p id="wheelResult" class="game-result"></p><button id="spinWheel" class="primary-btn">转一次</button></div><div class="wheel-stage" aria-label="带指针和积分刻度的幸运转盘"><i class="wheel-pointer" aria-hidden="true"></i><div id="wheelDisk" class="wheel-disk"><span class="wheel-center">幸运<br>转一转</span><b class="wheel-label" style="--angle:0deg">1</b><b class="wheel-label" style="--angle:45deg">3</b><b class="wheel-label" style="--angle:90deg">5</b><b class="wheel-label" style="--angle:135deg">8</b><b class="wheel-label" style="--angle:180deg">10</b><b class="wheel-label" style="--angle:225deg">15</b><b class="wheel-label" style="--angle:270deg">20</b><b class="wheel-label" style="--angle:315deg">30</b></div></div><b id="wheelCount">今天 0/10 次</b></article>
         <div class="games-grid">
-          <article class="game-card"><div class="game-top"><span class="game-icon">🚂</span><div><h3>词语小火车</h3><p>100 题词语理解，答对自动下一题</p></div><b id="wordTrainScore">得分 0</b></div><p id="wordTrainPrompt" class="game-prompt"></p><div id="wordTrainOptions" class="choice-row"></div><p id="wordTrainResult" class="game-result"></p></article>
-          <article class="game-card"><div class="game-top"><span class="game-icon">🔢</span><div><h3>口算闯关</h3><p>答对自动换一题</p></div></div><p id="mathQuestion" class="math-question"></p><div class="answer-row"><input id="mathAnswer" type="number" inputmode="numeric" aria-label="输入答案"><button id="checkMath">闯关</button></div><p id="mathResult" class="game-result"></p></article>
-          <article class="game-card goose-game"><div class="game-top"><span class="game-icon">🪿</span><div><h3>英语抓大鹅</h3><p>点击正确英文单词</p></div><b id="gooseScore">得分 0</b></div><div class="goose-board"><div class="goose-target">请抓住：<strong id="gooseTarget"></strong></div><div id="gooseOptions" class="goose-options"></div></div><p id="gooseResult" class="game-result"></p></article>
-          <article class="game-card mines-card"><div class="game-top"><span class="game-icon">💣</span><div><h3>迷你扫雷</h3><p>避开地雷，点亮方格</p></div><select id="mineLevel" aria-label="扫雷难度"><option value="easy">简单</option><option value="normal">普通</option><option value="hard">困难</option></select></div><div id="mineBoard" class="mine-board" aria-label="扫雷棋盘"></div><div class="mine-footer"><span id="mineStatus">点一个格子开始</span><button id="restartMine">重新开始</button></div></article>
+          <article class="game-card"><div class="game-top"><span class="game-icon">🚂</span><div><h3>词语小火车</h3><p>100 题词语理解，答对自动下一题</p></div><b id="wordTrainScore">今日 +0 / +10</b></div><p id="wordTrainPrompt" class="game-prompt"></p><div id="wordTrainOptions" class="choice-row"></div><p id="wordTrainResult" class="game-result"></p></article>
+          <article class="game-card"><div class="game-top"><span class="game-icon">🔢</span><div><h3>口算闯关</h3><p>答对自动换一题</p></div><b id="mathGameScore">今日 +0 / +10</b></div><p id="mathQuestion" class="math-question"></p><div class="answer-row"><input id="mathAnswer" type="number" inputmode="numeric" aria-label="输入答案"><button id="checkMath">闯关</button></div><p id="mathResult" class="game-result"></p></article>
+          <article class="game-card goose-game"><div class="game-top"><span class="game-icon">🪿</span><div><h3>英语抓大鹅</h3><p>点击正确英文单词</p></div><b id="gooseScore">今日 +0 / +10</b></div><div class="goose-board"><div class="goose-target">请抓住：<strong id="gooseTarget"></strong></div><div id="gooseOptions" class="goose-options"></div></div><p id="gooseResult" class="game-result"></p></article>
+          <article class="game-card mines-card"><div class="game-top"><span class="game-icon">💣</span><div><h3>迷你扫雷</h3><p>通关才得分，不会扣分</p></div><b id="mineGameScore">今日 +0 / +20</b><select id="mineLevel" aria-label="扫雷难度"><option value="easy">简单</option><option value="normal">普通</option><option value="hard">困难</option></select></div><div id="mineBoard" class="mine-board" aria-label="扫雷棋盘"></div><div class="mine-footer"><span id="mineStatus">点一个格子开始</span><button id="restartMine">重新开始</button></div></article>
         </div>
       </section>
 
